@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Memory Card Pair Game Assistance</title>
+<style>
+body { font-family: sans-serif; padding: 20px; }
+#controls { margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+#main { display: flex; gap: 20px; align-items: flex-start; }
+#grid { border-collapse: collapse; }
+#grid td {
+  width: 120px; height: 120px;
+  border: 2px dashed #999;
+  text-align: center; vertical-align: middle;
+  background: #f9f9f9;
+}
+#grid td.over { background: #e0e7ff; border-color: #4f46e5; }
+#grid td img { width: 100%; height: 100%; object-fit: cover; }
+#sidebar { width: 200px; }
+#pictures { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid #ccc; min-height: 200px; }
+#pictures img { width: 80px; height: 80px; object-fit: cover; cursor: grab; border: 1px solid #aaa; }
+</style>
+</head>
+<body>
+<h2>Memory Card Pair Game Assistance</h2>
+<div id="controls">
+  <input id="dims" type="text" placeholder="5*4" value="5*4" style="width:60px">
+  <button onclick="generateGrid()">Generate Grid</button>
+  <button onclick="resetGrid()">Reset</button>
+  <input id="upload" type="file" multiple accept="image/*" onchange="handleUpload(event)">
+</div>
+<div id="main">
+  <table id="grid"></table>
+  <div id="sidebar">
+    <h4>Pictures (drag to grid)</h4>
+    <div id="pictures"></div>
+  </div>
+</div>
+
+<script>
+let dragImg = null;
+let dragSource = null;
+
+function generateGrid() {
+  const [rows, cols] = document.getElementById('dims').value.split(/[*xX×]/).map(Number);
+  const table = document.getElementById('grid');
+  table.innerHTML = '';
+  for (let r = 0; r < rows; r++) {
+    const tr = document.createElement('tr');
+    for (let c = 0; c < cols; c++) {
+      const td = document.createElement('td');
+      td.addEventListener('dragover', e => { e.preventDefault(); td.classList.add('over'); });
+      td.addEventListener('dragleave', () => td.classList.remove('over'));
+      td.addEventListener('drop', e => {
+        e.preventDefault();
+        td.classList.remove('over');
+        if (!dragImg || td.querySelector('img')) return;
+        const clone = dragImg.cloneNode(true);
+        clone.draggable = true;
+        clone.addEventListener('dragstart', () => { dragImg = clone; dragSource = clone.parentElement; });
+        td.appendChild(clone);
+        dragImg = null;
+        dragSource = null;
+      });
+      // ponytail: allow dragging picture back out of cell
+      td.addEventListener('dragstart', e => {
+        if (td.querySelector('img')) { dragImg = td.querySelector('img'); dragSource = td; }
+      });
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  }
+}
+
+function handleUpload(e) {
+  Array.from(e.target.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => addPicture(ev.target.result);
+    reader.readAsDataURL(file);
+  });
+  e.target.value = '';
+}
+
+function addPicture(src) {
+  const img = document.createElement('img');
+  img.src = src;
+  img.draggable = true;
+  img.addEventListener('dragstart', () => { dragImg = img; dragSource = img.parentElement; });
+  document.getElementById('pictures').appendChild(img);
+}
+
+// allow dropping back to picture pool
+const pool = document.getElementById('pictures');
+pool.addEventListener('dragover', e => e.preventDefault());
+pool.addEventListener('drop', e => { e.preventDefault(); if (dragImg) { pool.appendChild(dragImg); dragImg = null; } });
+
+function resetGrid() {
+  document.querySelectorAll('#grid img').forEach(img => pool.appendChild(img));
+}
+
+generateGrid();
+</script>
+</body>
+</html>
