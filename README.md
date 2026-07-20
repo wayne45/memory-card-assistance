@@ -1,5 +1,7 @@
 # Memory Card Pair Game Assistance
 
+Online tool: https://wayne45.github.io/memory-card-assistance/
+
 A simple local HTML tool to help lay out memory card pair games.
 
 ## Usage

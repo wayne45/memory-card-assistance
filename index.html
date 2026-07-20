@@ -95,7 +95,7 @@ pool.addEventListener('dragover', e => e.preventDefault());
 pool.addEventListener('drop', e => { e.preventDefault(); if (dragImg) { pool.appendChild(dragImg); dragImg = null; } });
 
 function resetGrid() {
-  document.querySelectorAll('#grid img').forEach(img => pool.appendChild(img));
+  document.querySelectorAll('#grid img').forEach(img => img.remove());
 }
 
 generateGrid();
