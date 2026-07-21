@@ -10,17 +10,21 @@ body { font-family: sans-serif; padding: 20px; }
 #grid { border-collapse: collapse; }
 #grid td {
   width: 120px; height: 120px;
-  border: 2px dashed #999;
+  border: 3px solid #333;
   text-align: center; vertical-align: middle;
   background: #f9f9f9;
+  padding: 4px;
+  position: relative;
 }
-#grid td.over { background: #e0e7ff; border-color: #4f46e5; }
-#grid td img { width: 100%; height: 100%; object-fit: cover; }
-#grid td .pic-wrap { position: relative; width: 100%; height: 100%; }
-#grid td .pic-num { position: absolute; top: 2px; left: 2px; background: rgba(0,0,0,0.7); color: #fff; font-size: 18px; font-weight: bold; padding: 1px 5px; border-radius: 3px; }
+#grid td .placed { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+#grid td .placed-num { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,0.7); color: #fff; font-size: 18px; font-weight: bold; padding: 1px 5px; border-radius: 3px; }
+#grid td .thumbs { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-items: center; width: 100%; height: 100%; overflow: hidden; }
+#grid td .thumbs .thumb { position: relative; cursor: pointer; width: 28px; height: 28px; }
+#grid td .thumbs .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; }
+#grid td .thumbs .thumb span { position: absolute; bottom: 0; right: 0; background: rgba(0,0,0,0.7); color: #fff; font-size: 9px; padding: 0 2px; border-radius: 2px; }
 #sidebar { width: 200px; }
 #pictures { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid #ccc; min-height: 200px; }
-#pictures .pic-wrap { position: relative; width: 80px; height: 80px; cursor: grab; }
+#pictures .pic-wrap { position: relative; width: 80px; height: 80px; }
 #pictures .pic-wrap img { width: 100%; height: 100%; object-fit: cover; border: 1px solid #aaa; }
 #pictures .pic-num { position: absolute; top: 2px; left: 2px; background: rgba(0,0,0,0.7); color: #fff; font-size: 18px; font-weight: bold; padding: 1px 5px; border-radius: 3px; }
 </style>
@@ -36,15 +40,13 @@ body { font-family: sans-serif; padding: 20px; }
 <div id="main">
   <table id="grid"></table>
   <div id="sidebar">
-    <h4>Pictures (drag to grid)</h4>
+    <h4>Pictures</h4>
     <div id="pictures"></div>
   </div>
 </div>
 
 <script>
-let dragImg = null;
-let dragSource = null;
-let picCounter = 0;
+const pictures = []; // {src, num}
 
 function generateGrid() {
   const [rows, cols] = document.getElementById('dims').value.split(/[*xX×]/).map(Number);
@@ -54,28 +56,57 @@ function generateGrid() {
     const tr = document.createElement('tr');
     for (let c = 0; c < cols; c++) {
       const td = document.createElement('td');
-      td.addEventListener('dragover', e => { e.preventDefault(); td.classList.add('over'); });
-      td.addEventListener('dragleave', () => td.classList.remove('over'));
-      td.addEventListener('drop', e => {
-        e.preventDefault();
-        td.classList.remove('over');
-        if (!dragImg || td.querySelector('.pic-wrap')) return;
-        const clone = dragImg.cloneNode(true);
-        clone.draggable = true;
-        clone.addEventListener('dragstart', () => { dragImg = clone; dragSource = clone.parentElement; });
-        td.appendChild(clone);
-        if (dragSource && dragSource.tagName === 'TD') dragSource.removeChild(dragImg);
-        dragImg = null;
-        dragSource = null;
-      });
-      td.addEventListener('dragstart', e => {
-        const w = td.querySelector('.pic-wrap');
-        if (w) { dragImg = w; dragSource = td; }
-      });
       tr.appendChild(td);
     }
     table.appendChild(tr);
   }
+  refreshAllCells();
+}
+
+function refreshAllCells() {
+  document.querySelectorAll('#grid td').forEach(td => {
+    if (!td.dataset.placed) fillThumbs(td);
+  });
+}
+
+function getPlacedCount(picNum) {
+  return document.querySelectorAll(`#grid td[data-placed="${picNum}"]`).length;
+}
+
+function fillThumbs(td) {
+  td.innerHTML = '';
+  if (pictures.length === 0) return;
+  const container = document.createElement('div');
+  container.className = 'thumbs';
+  pictures.forEach(pic => {
+    if (getPlacedCount(pic.num) >= 2) return;
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    const img = document.createElement('img');
+    img.src = pic.src;
+    const span = document.createElement('span');
+    span.textContent = pic.num;
+    thumb.appendChild(img);
+    thumb.appendChild(span);
+    thumb.onclick = () => placePic(td, pic);
+    container.appendChild(thumb);
+  });
+  td.appendChild(container);
+}
+
+function placePic(td, pic) {
+  td.innerHTML = '';
+  td.dataset.placed = pic.num;
+  const img = document.createElement('img');
+  img.src = pic.src;
+  img.className = 'placed';
+  img.onclick = () => { delete td.dataset.placed; refreshAllCells(); };
+  const num = document.createElement('span');
+  num.className = 'placed-num';
+  num.textContent = pic.num;
+  td.appendChild(img);
+  td.appendChild(num);
+  refreshAllCells();
 }
 
 function handleUpload(e) {
@@ -88,34 +119,27 @@ function handleUpload(e) {
 }
 
 function addPicture(src) {
+  const pic = { src, num: pictures.length + 1 };
+  pictures.push(pic);
+  // sidebar reference
   const wrap = document.createElement('div');
   wrap.className = 'pic-wrap';
-  wrap.draggable = true;
-  const num = document.createElement('span');
-  num.className = 'pic-num';
-  num.textContent = ++picCounter;
   const img = document.createElement('img');
   img.src = src;
+  const num = document.createElement('span');
+  num.className = 'pic-num';
+  num.textContent = pic.num;
   wrap.appendChild(img);
   wrap.appendChild(num);
-  wrap.addEventListener('dragstart', () => { dragImg = wrap; dragSource = wrap.parentElement; });
   document.getElementById('pictures').appendChild(wrap);
+  refreshAllCells();
 }
 
-// allow dropping back to picture pool
-const pool = document.getElementById('pictures');
-pool.addEventListener('dragover', e => e.preventDefault());
-pool.addEventListener('drop', e => {
-  e.preventDefault();
-  if (!dragImg) return;
-  if (dragSource && dragSource.tagName === 'TD') {
-    dragSource.removeChild(dragImg);
-  }
-  dragImg = null;
-});
-
 function resetGrid() {
-  document.querySelectorAll('#grid .pic-wrap').forEach(el => el.remove());
+  document.querySelectorAll('#grid td').forEach(td => {
+    delete td.dataset.placed;
+  });
+  refreshAllCells();
 }
 
 generateGrid();
