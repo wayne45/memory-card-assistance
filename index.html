@@ -59,6 +59,7 @@ function generateGrid() {
         clone.draggable = true;
         clone.addEventListener('dragstart', () => { dragImg = clone; dragSource = clone.parentElement; });
         td.appendChild(clone);
+        if (dragSource && dragSource.tagName === 'TD') dragSource.removeChild(dragImg);
         dragImg = null;
         dragSource = null;
       });
@@ -92,7 +93,13 @@ function addPicture(src) {
 // allow dropping back to picture pool
 const pool = document.getElementById('pictures');
 pool.addEventListener('dragover', e => e.preventDefault());
-pool.addEventListener('drop', e => { e.preventDefault(); if (dragImg) { pool.appendChild(dragImg); dragImg = null; } });
+pool.addEventListener('drop', e => {
+  e.preventDefault();
+  if (!dragImg) return;
+  if (dragSource && dragSource.tagName === 'TD') dragSource.removeChild(dragImg);
+  else pool.appendChild(dragImg);
+  dragImg = null;
+});
 
 function resetGrid() {
   document.querySelectorAll('#grid img').forEach(img => img.remove());
