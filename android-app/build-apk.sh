@@ -4,7 +4,8 @@ cd "$(dirname "$0")"
 # Generate gradle wrapper if missing
 if [ ! -f "./gradlew" ]; then
     echo "Generating gradle wrapper..."
-    gradle wrapper --gradle-version 8.0
+    gradle wrapper
+    chmod +x ./gradlew
 fi
 
 echo "Building debug APK..."
